@@ -1,234 +1,174 @@
-# PaisaLekha 💸
+<h1 align="center">💸 ExpenseFlow</h1>
 
-PaisaLekha is a backend system for personal finance management built using Spring Boot, PostgreSQL, Spring Data JPA, and Spring Security.
+<p align="center">
+  A secure personal finance backend where every user sees only their own money.<br/>
+  Track expenses and income, organise them by category, and get live spending analytics.
+</p>
 
-The project supports:
+<p align="center">
+  <img src="https://img.shields.io/badge/Java-[21]-orange?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Spring_Boot-6DB33F?style=for-the-badge&logo=springboot&logoColor=white" />
+  <img src="https://img.shields.io/badge/Spring_Security-JWT-6DB33F?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" />
+  <img src="https://img.shields.io/badge/Maven-C71A36?style=for-the-badge" />
+</p>
 
-* User authentication
-* Expense & income tracking
-* Category management
-* Dashboard analytics
-* User-specific financial records
-
----
-
-# Tech Stack
-
-* Java 21
-* Spring Boot
-* Spring Data JPA
-* Spring Security
-* Hibernate ORM
-* PostgreSQL
-* Maven
-* Git & GitHub
+<p align="center">
+  <img src="https://raw.githubusercontent.com/akshitasharma0683-dev/Akshita_Sharma_Portfolio_website/main/assets/portfolioimage/expense.PNG" alt="ExpenseFlow API tested in Postman" width="800" />
+</p>
 
 ---
 
-# Core Features
+## ✨ Why this project
 
-## User Module
+Finance data is the kind of data where a security bug is a serious bug. So I built this backend around one rule: **a logged-in user can only ever read or change their own records**, and that rule is enforced on every request rather than assumed.
 
-* User registration & login
-* BCrypt password encryption
-* Duplicate username/email validation
-* User deletion
-
-## Category Module
-
-* User-specific categories
-* Unique category constraint per user
-
-## Expense Module
-
-* Expense tracking
-* Category-based expenses
-* Payment method & date tracking
-
-## Income Module
-
-* Income tracking
-* Income source management
-
-## Dashboard Module
-
-* Total income & expense aggregation
-* Balance calculation
-* Expense statistics
-* Recent transaction tracking
+| 🔐 Secure by design | 📊 Fast analytics | 🧱 Clean structure |
+|---|---|---|
+| JWT auth, BCrypt hashing, stateless sessions, ownership checks on every resource | Totals and statistics are computed inside PostgreSQL, not in Java loops | Controller → Service → Repository, with controllers depending on service interfaces |
 
 ---
 
-# Architecture
+## 🚀 Features
 
-```text
-Controller Layer
-    ↓
-Service Layer
-    ↓
-Repository Layer
-    ↓
-PostgreSQL Database
+| Area | What it does |
+|---|---|
+| **Authentication** | Register, login, JWT issuing and validation, BCrypt password hashing |
+| **Categories** | Per-user and default categories, with ownership validation |
+| **Expenses** | Create, update, delete, payment-method tracking, weekly and monthly analytics |
+| **Income** | Create, update, delete, income-source tracking |
+| **Dashboard** | Total income, total expenses, current balance, recent transactions, expense statistics |
+
+---
+
+## 🧭 How a request flows
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant F as JWT Filter
+    participant S as Service
+    participant D as PostgreSQL
+    C->>F: Request + Authorization: Bearer token
+    F->>F: Validate token, set SecurityContext
+    F->>S: Authenticated user
+    S->>S: Check the resource belongs to this user
+    S->>D: Query
+    D-->>C: Only that user's data
 ```
 
-The project follows layered backend architecture with clear separation of responsibilities between API handling, business logic, and persistence.
+## 🗂️ Data model
+
+```mermaid
+erDiagram
+    USER ||--o{ CATEGORY : owns
+    USER ||--o{ EXPENSE : records
+    USER ||--o{ INCOME : records
+    CATEGORY ||--o{ EXPENSE : groups
+```
 
 ---
 
-# Entity Relationship Diagram
+## 🧠 Engineering decisions (and why)
 
-![ER Diagram](docs/er-diagram.png)
-
-## Relationships
-
-* One User → Many Categories
-* One User → Many Expenses
-* One User → Many Income Records
-* One Category → Many Expenses
-
----
-
-# Key Engineering Decisions
-
-## Secure Password Handling
-
-Passwords are encrypted using BCrypt before persistence.
-
-Sensitive fields are protected using:
-
+**1. Aggregation in the database**
 ```java
-@JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+@Query("SELECT SUM(e.amount) FROM Expense e WHERE e.user = :user")
 ```
+Balances and statistics are calculated by PostgreSQL, so the app doesn't load every record into memory. It uses less memory and stays quick as data grows.
 
-This allows password input during authentication while preventing password exposure in API responses.
+**2. Ownership checked on every operation**
+The authenticated user is read from the JWT and compared with the resource's owner before anything is read, changed or deleted. This prevents one user from reaching another's financial records.
 
----
+**3. Controllers depend on interfaces**
+Business logic is separate from API handling, which keeps the code easier to maintain and test.
 
-## Entity Lifecycle Management
-
-JPA lifecycle hooks were implemented using:
-
-```java
-@PrePersist
-```
-
-This ensures reliable initialization of:
-
-* Default user roles
-* Entity timestamps
+**4. Lifecycle hooks for entity setup**
+JPA lifecycle callbacks set timestamps, default roles and metadata automatically, so none of it is forgotten in the service code.
 
 ---
 
-## Layered Service Abstraction
+## 🐛 Problems I ran into
 
-Controllers depend on service interfaces instead of implementation classes.
-
-This improves:
-
-* Maintainability
-* Scalability
-* Testability
+| Problem | How I solved it |
+|---|---|
+| Protected endpoints returned authorization errors after adding JWT | Wrote a custom JWT filter that fills Spring Security's `SecurityContextHolder` once the token is validated |
+| Users must never see each other's data | Extract the user from the token and check ownership before every business operation |
+| Plain-text passwords are unsafe | Hash with BCrypt before saving, and verify with BCrypt at login |
 
 ---
 
-## Dashboard Optimization
+## 🔌 API
 
-Dashboard aggregation was optimized using custom JPA queries instead of in-memory calculations.
+<details>
+<summary><b>View all endpoints</b></summary>
 
-Example:
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/user/register` | Create an account |
+| POST | `/user/login` | Log in and receive a JWT |
+| DELETE | `/user/{userId}` | [Delete own account: confirm ownership is checked] |
+| POST / GET | `/categories` | Create / list categories |
+| PUT / DELETE | `/categories/{id}` | Update / delete a category |
+| POST / GET | `/expenses` | Create / list expenses |
+| PUT / DELETE | `/expenses/{id}` | Update / delete an expense |
+| GET | `/expenses/weekly` · `/expenses/monthly` | Spending analytics |
+| POST / GET | `/income` | Create / list income |
+| PUT / DELETE | `/income/{id}` | Update / delete income |
+| GET | `/dashboard` | Balance, totals, recent transactions |
 
-```java
-@Query("SELECT SUM(...)")
-```
+</details>
 
-This reduced unnecessary entity loading and improved efficiency.
-
----
-
-# REST APIs
-
-## User APIs
-
+**Quick example**
 ```http
-POST /user/register
 POST /user/login
-DELETE /user/{userId}
+{ "email": "user@example.com", "password": "••••••••" }
 ```
-
-## Category APIs
-
-```http
-POST /api/categories
-GET /api/categories
+```json
+{ "token": "eyJhbGciOi..." }
 ```
-
-## Expense APIs
-
-```http
-POST /api/expenses
-GET /api/expenses
-```
-
-## Income APIs
-
-```http
-POST /api/income
-GET /api/income
-```
-
-## Dashboard APIs
-
-```http
-GET /api/dashboard
-```
+Send the token on later requests as `Authorization: Bearer <token>`.
 
 ---
 
-# Future Improvements
-
-* JWT Authentication
-* Role-based Authorization
-* DTO-based response architecture
-* Global exception handling
-* Validation annotations
-* Spring AI integration for financial insights
-* Docker deployment
-* CI/CD pipeline
-
----
-
-# Setup
-
-## Clone Repository
+## ▶️ Run it locally
 
 ```bash
 git clone <repository-url>
+cd <repository-folder>
 ```
-
-## Configure PostgreSQL
-
-```sql
-CREATE DATABASE expense_tracker;
-```
-
-## Configure Application Properties
-
+1. Create a database: `CREATE DATABASE expense_tracker;`
+2. Set your connection details (use environment variables, never commit real credentials):
 ```properties
 spring.datasource.url=jdbc:postgresql://localhost:5432/expense_tracker
-spring.datasource.username=your_username
-spring.datasource.password=your_password
+spring.datasource.username=${DB_USERNAME}
+spring.datasource.password=${DB_PASSWORD}
 ```
-
-## Run Project
-
+3. Start it:
 ```bash
 mvn spring-boot:run
 ```
 
+## 🧪 Tests
+```bash
+mvn test
+```
+[One line on what's covered, e.g. "service-layer unit tests with JUnit 5 and Mockito". Delete this section if tests don't run yet.]
+
 ---
 
-# Author
+## 🗺️ Roadmap
 
-Akshita Sharma
+- [ ] React frontend (in progress)
+- [ ] CI/CD with GitHub Actions
+- [ ] Docker deployment and a live demo
+- [ ] Budget planning and email notifications
 
-Backend Developer | Java & Spring Boot Enthusiast
+---
+
+## 👩‍💻 Author
+
+**Akshita Sharma** · Java / Full-Stack Developer
+[LinkedIn](https://www.linkedin.com/in/akshita-sharma-188773219/) · akshitasharma0683@gmail.com
+
+<p align="center"><sub>If this project helped you, a ⭐ is appreciated.</sub></p>
