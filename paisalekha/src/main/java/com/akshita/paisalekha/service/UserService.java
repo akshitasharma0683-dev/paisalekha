@@ -1,18 +1,22 @@
 package com.akshita.paisalekha.service;
 
 import com.akshita.paisalekha.Entity.User;
+import com.akshita.paisalekha.dto.user.LoginUserRequestDTO;
+import com.akshita.paisalekha.dto.user.LoginUserResponseDTO;
+import com.akshita.paisalekha.dto.user.RegisterRequest;
+import com.akshita.paisalekha.dto.user.UserResponse;
 
 public interface UserService {
 
-    User registerUser(User user);
+    UserResponse registerUser(RegisterRequest request);
 
     User getUserByUsername(String username);
 
     User getUserById(Long userId);
-    
-    void deleteUser(Long userId);
-    
-    User loginUser(String username, String password);
-    
+
+    void deleteUser(String username);
+
+    LoginUserResponseDTO loginUser(LoginUserRequestDTO request);
+
     User findByUsername(String username);
 }

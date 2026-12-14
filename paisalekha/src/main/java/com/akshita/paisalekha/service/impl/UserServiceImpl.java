@@ -2,30 +2,42 @@ package com.akshita.paisalekha.service.impl;
 
 import com.akshita.paisalekha.Entity.User;
 import com.akshita.paisalekha.Repository.UserRepository;
+import com.akshita.paisalekha.dto.user.LoginUserRequestDTO;
+import com.akshita.paisalekha.dto.user.LoginUserResponseDTO;
+import com.akshita.paisalekha.dto.user.RegisterRequest;
+import com.akshita.paisalekha.dto.user.UserResponse;
 import com.akshita.paisalekha.service.CategoryService;
 import com.akshita.paisalekha.service.UserService;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
-import java.util.Optional;
-
+import com.akshita.paisalekha.exception.ResourceNotFoundException;
+import com.akshita.paisalekha.mapper.UserMapper;
+import com.akshita.paisalekha.config.JwtUtil;
 @Service
 public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
+    private final UserMapper mapper;
+    private final JwtUtil jwtUtil;
+    private final CategoryService categoryService;
+    private final PasswordEncoder passwordEncoder;
+    
+    public UserServiceImpl(
+            UserRepository userRepository,
+            UserMapper mapper,
+            JwtUtil jwtUtil,
+            CategoryService categoryService,
+            PasswordEncoder passwordEncoder) {
 
-    public UserServiceImpl(UserRepository userRepository) {
         this.userRepository = userRepository;
+        this.mapper = mapper;
+        this.jwtUtil = jwtUtil;
+        this.categoryService = categoryService;
+        this.passwordEncoder = passwordEncoder;
     }
     
-    @Autowired
-    private CategoryService categoryService;
-    
-    @Autowired
-    private PasswordEncoder passwordEncoder;
-
+   
     
 
     @Override
@@ -37,52 +49,63 @@ public class UserServiceImpl implements UserService {
     @Override
     public User getUserById(Long userId) {
         return userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with ID: " + userId));
     }
     
     @Override
-    public void deleteUser(Long userId) {
+    public void deleteUser(String username) {
 
-        if (!userRepository.existsById(userId)) {
-            throw new RuntimeException("User not found");
+        User user = userRepository.findByUsername(username);
+
+        if (user == null) {
+            throw new ResourceNotFoundException("User not found");
         }
 
-        userRepository.deleteById(userId);
+        userRepository.delete(user);
     }
     
-    public User registerUser(User user) {
-        System.out.println(" we are in service :registerUser "+user);
+    public UserResponse registerUser(RegisterRequest request) {
+
+        User user =mapper.toEntity(request);
 
         user.setPassword(passwordEncoder.encode(user.getPassword()));
         
         if (user.getRole() == null) {
-            user.setRole("ROLE_USER");
+            user.setRole("USER");
         }
         User savedUser = userRepository.save(user);
 
         categoryService.createDefaultCategories(savedUser);
 
-        return savedUser;
+        return mapper.toResponse(savedUser);
 
     }
     
-    public User loginUser(String username, String password) {
+    @Override
+public LoginUserResponseDTO loginUser(LoginUserRequestDTO request) {
 
-        User user = userRepository.findByUsername(username);
+    User user = userRepository.findByUsername(request.getUsername());
 
-        if (user == null) {
-            throw new RuntimeException("User not found");
-        }
-
-        if (!passwordEncoder.matches(password, user.getPassword())) {
-            throw new RuntimeException("Invalid password");
-        }
-
-        return user;
+    if (user == null) {
+        throw new ResourceNotFoundException("Invalid username or password");
     }
+
+    if (!passwordEncoder.matches(
+            request.getPassword(),
+            user.getPassword())) {
+
+        throw new RuntimeException("Invalid username or password");
+    }
+
+    String token = jwtUtil.generateToken(user.getUsername());
+
+    return mapper.toLoginResponse(token);
+}
 
     @Override
     public User findByUsername(String username) {
         return userRepository.findByUsername(username);
     }
+
+   
 }
