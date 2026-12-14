@@ -14,6 +14,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.akshita.paisalekha.exception.DuplicateResouceException;
+import com.akshita.paisalekha.exception.InvalidRequestException;
 import com.akshita.paisalekha.exception.ResourceNotFoundException;
 import com.akshita.paisalekha.mapper.UserMapper;
 import com.akshita.paisalekha.config.JwtUtil;
@@ -176,15 +177,13 @@ public UserResponse updateUser(
 
         if (!request.getCurrentPassword()
                 .equals(request.getConfirmCurrentPassword())) {
-            throw new IllegalArgumentException(
-                    "Current passwords do not match");
+          throw new InvalidRequestException("Current passwords do not match");
         }
 
         if (!passwordEncoder.matches(
                 request.getCurrentPassword(),
                 user.getPassword())) {
-            throw new IllegalArgumentException(
-                    "Current password is incorrect");
+            throw new InvalidRequestException("Current password is incorrect");
         }
 
         user.setPassword(

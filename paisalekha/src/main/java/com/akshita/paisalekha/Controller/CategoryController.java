@@ -1,97 +1,64 @@
+
 package com.akshita.paisalekha.Controller;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
 
-import com.akshita.paisalekha.Entity.Category;
-import com.akshita.paisalekha.Entity.User;
+import com.akshita.paisalekha.dto.category.CategoryRequestDTO;
+import com.akshita.paisalekha.dto.category.CategoryResponseDTO;
 import com.akshita.paisalekha.service.CategoryService;
-import com.akshita.paisalekha.service.UserService;
+
+import jakarta.validation.Valid;
 
 @RestController
-	@RequestMapping("/categories")
-	public class CategoryController {
+@RequestMapping("/categories")
+public class CategoryController {
 
-	    @Autowired
-	    private CategoryService categoryService;
+	private final CategoryService categoryService;
 
-	    @Autowired
-	    private UserService userService;
-
-	    @PostMapping
-	    public ResponseEntity<Category> createCategory(
-	            @RequestBody Category category
-	            ) {
-	    	
-	    	String username = SecurityContextHolder
-	    	        .getContext()
-	    	        .getAuthentication()
-	    	        .getName();
-	    	User user = userService.findByUsername(username);
-	        return ResponseEntity.ok(
-	                categoryService.createCategory(category, user)
-	        );
-	    }
-
-	    @GetMapping
-	    public ResponseEntity<List<Category>> getCategories(
-	            ) {
-	    	
-	    	String username = SecurityContextHolder
-	    	        .getContext()
-	    	        .getAuthentication()
-	    	        .getName();
-	        User user = userService.findByUsername(username);
-
-	        return ResponseEntity.ok(
-	                categoryService.getUserCategories(user)
-	        );
-	    }
-	    
-	    @PutMapping("/{categoryId}")
-	    public ResponseEntity<Category> updateCategory(
-	            @PathVariable Long categoryId,
-	            @RequestBody Category updatedCategory
-	           ) {
-	    	String username = SecurityContextHolder
-	    	        .getContext()
-	    	        .getAuthentication()
-	    	        .getName();
-	        User user = userService.findByUsername(username);
-
-	        Category category = categoryService.updateCategory(
-	                categoryId,
-	                updatedCategory,
-	                user
-	        );
-
-	        return ResponseEntity.ok(category);
-	    }
-	    
-	    @DeleteMapping("/{categoryId}")
-	    public ResponseEntity<Void> deleteCategory(
-	            @PathVariable Long categoryId
-	            ) {
-	    	String username = SecurityContextHolder
-	    	        .getContext()
-	    	        .getAuthentication()
-	    	        .getName();
-	        User user = userService.findByUsername(username);
-
-	        categoryService.deleteCategory(categoryId, user);
-
-	        return ResponseEntity.noContent().build();
-	    }
+	public CategoryController(CategoryService categoryService) {
+		this.categoryService = categoryService;
 	}
 
+	// CREATE CATEGORY
+	@PostMapping
+	public ResponseEntity<CategoryResponseDTO> createCategory(
+			@Valid @RequestBody CategoryRequestDTO request,
+			Authentication authentication) {
+
+		String username = authentication.getName();
+
+		CategoryResponseDTO response = categoryService.createCategory(request, username);
+
+		return ResponseEntity.status(HttpStatus.CREATED).body(response);
+	}
+
+	// GET ALL CATEGORIES
+	@GetMapping
+	public ResponseEntity<List<CategoryResponseDTO>> getCategories(
+			Authentication authentication) {
+
+		String username = authentication.getName();
+
+		List<CategoryResponseDTO> categories = categoryService.getUserCategories(username);
+
+		return ResponseEntity.ok(categories);
+	}
+
+	// DELETE CATEGORY
+	@DeleteMapping("/{categoryId}")
+	public ResponseEntity<Void> deleteCategory(
+			@PathVariable Long categoryId,
+			Authentication authentication) {
+
+		String username = authentication.getName();
+
+		categoryService.deleteCategory(categoryId, username);
+
+		return ResponseEntity.noContent().build();
+	}
+}

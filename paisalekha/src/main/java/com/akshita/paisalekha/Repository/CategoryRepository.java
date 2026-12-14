@@ -16,4 +16,9 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
     Long countByUser(User user);
 
 	List<Category> findByIsDefaultTrue();
+
+    boolean existsByUserAndNameIgnoreCase(User user, String name);
+
+    boolean existsByUserAndNameIgnoreCaseAndCategoryIdNot(
+            User user, String name, Long categoryId);
 }

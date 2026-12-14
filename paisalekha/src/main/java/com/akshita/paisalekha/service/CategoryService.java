@@ -1,19 +1,23 @@
 package com.akshita.paisalekha.service;
 
-import com.akshita.paisalekha.Entity.Category;
-import com.akshita.paisalekha.Entity.User;
-
 import java.util.List;
+
+import com.akshita.paisalekha.Entity.User;
+import com.akshita.paisalekha.dto.category.CategoryRequestDTO;
+import com.akshita.paisalekha.dto.category.CategoryResponseDTO;
 
 public interface CategoryService {
 
-        Category createCategory(Category category, User user);
+    CategoryResponseDTO createCategory(CategoryRequestDTO request, String username);
 
-        List<Category> getUserCategories(User user);
+    List<CategoryResponseDTO> getUserCategories(String username);
 
-        Category updateCategory(Long categoryId, Category updatedCategory, User user);
+    CategoryResponseDTO updateCategory(
+            Long categoryId,
+            CategoryRequestDTO request,
+            String username);
 
-        void deleteCategory(Long categoryId, User user);
-        
-        public void createDefaultCategories(User user);
-    }
+    void deleteCategory(Long categoryId, String username);
+
+    void createDefaultCategories(User user);
+}

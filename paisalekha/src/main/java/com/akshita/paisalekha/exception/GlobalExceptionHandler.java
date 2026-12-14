@@ -111,4 +111,17 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(response);
     }
+
+    @ExceptionHandler(InvalidRequestException.class)
+    public ResponseEntity<ExceptionResponseDTO> handleInvalidRequest(
+                    InvalidRequestException ex,
+                    HttpServletRequest request) {
+
+            return ResponseEntity
+                            .status(HttpStatus.BAD_REQUEST)
+                            .body(ExceptionMapper.toResponse(
+                                            HttpStatus.BAD_REQUEST,
+                                            ex.getMessage(),
+                                            request));
+    }
 }
