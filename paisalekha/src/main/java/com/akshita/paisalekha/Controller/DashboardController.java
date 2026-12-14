@@ -1,20 +1,33 @@
+
 package com.akshita.paisalekha.Controller;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import com.akshita.paisalekha.dto.DashboardResponse;
 import com.akshita.paisalekha.service.DashboardService;
 
 @RestController
-@RequestMapping("/api/dashboard")
+@RequestMapping("/dashboard")
 public class DashboardController {
 
-    @Autowired
-    private DashboardService dashboardService;
+    private final DashboardService dashboardService;
+
+    public DashboardController(DashboardService dashboardService) {
+        this.dashboardService = dashboardService;
+    }
 
     @GetMapping
-    public DashboardResponse getDashboard(@RequestParam String username) {
-        return dashboardService.getDashboard(username);
+    public ResponseEntity<DashboardResponse> getDashboard(
+            Authentication authentication) {
+
+        String username = authentication.getName();
+
+        DashboardResponse response = dashboardService.getDashboard(username);
+
+        return ResponseEntity.ok(response);
     }
 }
