@@ -1,96 +1,127 @@
+
 package com.akshita.paisalekha.service.impl;
 
-import java.time.LocalDate;
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.akshita.paisalekha.Entity.Income;
 import com.akshita.paisalekha.Entity.User;
 import com.akshita.paisalekha.Repository.IncomeRepository;
+import com.akshita.paisalekha.Repository.UserRepository;
+import com.akshita.paisalekha.dto.income.IncomeRequestDTO;
+import com.akshita.paisalekha.dto.income.IncomeResponseDTO;
+import com.akshita.paisalekha.exception.InvalidRequestException;
+import com.akshita.paisalekha.exception.ResourceNotFoundException;
+import com.akshita.paisalekha.mapper.IncomeMapper;
 import com.akshita.paisalekha.service.IncomeService;
 
 @Service
+@Transactional
 public class IncomeServiceImpl implements IncomeService {
 
-    @Autowired
-    private IncomeRepository incomeRepository;
+    private final IncomeRepository incomeRepository;
+    private final UserRepository userRepository;
+    private final IncomeMapper incomeMapper;
 
+    public IncomeServiceImpl(
+            IncomeRepository incomeRepository,
+            UserRepository userRepository,
+            IncomeMapper incomeMapper) {
+
+        this.incomeRepository = incomeRepository;
+        this.userRepository = userRepository;
+        this.incomeMapper = incomeMapper;
+    }
+
+    // CREATE INCOME
     @Override
-    public Income createIncome(Income income, User user) {
+    public IncomeResponseDTO createIncome(
+            IncomeRequestDTO request, String username) {
 
-        if (user == null) {
-            throw new RuntimeException("User not found");
-        }
+        User user = getUser(username);
+
+        Income income = incomeMapper.toEntity(request);
 
         income.setUser(user);
 
-        if (income.getIncomeDate() == null) {
-            income.setIncomeDate(LocalDate.now());
-        }
+        Income savedIncome = incomeRepository.save(income);
 
-        return incomeRepository.save(income);
+        return incomeMapper.toResponse(savedIncome);
     }
 
+    // GET USER INCOME
     @Override
-    public List<Income> getUserIncome(User user) {
-        return incomeRepository.findByUser(user);
+    @Transactional(readOnly = true)
+    public List<IncomeResponseDTO> getUserIncome(String username) {
+
+        User user = getUser(username);
+
+        return incomeRepository.findByUser(user)
+                .stream()
+                .map(incomeMapper::toResponse)
+                .toList();
     }
-    
+
+    // UPDATE INCOME
     @Override
-    public Income updateIncome(Long incomeId,
-                               Income updatedIncome,
-                               User user) {
+    public IncomeResponseDTO updateIncome(
+            Long incomeId,
+            IncomeRequestDTO request,
+            String username) {
+
+        User user = getUser(username);
 
         Income existingIncome = incomeRepository.findById(incomeId)
-                .orElseThrow(() -> new RuntimeException("Income not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Income not found"));
 
-        // ownership check
-        if (!existingIncome.getUser().getUserId()
-                .equals(user.getUserId())) {
+        checkOwnership(existingIncome, user);
 
-            throw new RuntimeException("Unauthorized income update");
+        existingIncome.setAmount(request.getAmount());
+        existingIncome.setSource(request.getSource());
+
+        if (request.getIncomeDate() != null) {
+            existingIncome.setIncomeDate(request.getIncomeDate());
         }
 
-        // amount validation
-        if (updatedIncome.getAmount() != null
-                && updatedIncome.getAmount() <= 0) {
+        Income updatedIncome = incomeRepository.save(existingIncome);
 
-            throw new RuntimeException("Income amount must be positive");
-        }
-
-        // safe partial updates
-        if (updatedIncome.getAmount() != null) {
-            existingIncome.setAmount(updatedIncome.getAmount());
-        }
-
-        if (updatedIncome.getSource() != null
-                && !updatedIncome.getSource().isEmpty()) {
-
-            existingIncome.setSource(updatedIncome.getSource());
-        }
-
-        if (updatedIncome.getIncomeDate() != null) {
-            existingIncome.setIncomeDate(updatedIncome.getIncomeDate());
-        }
-
-        return incomeRepository.save(existingIncome);
+        return incomeMapper.toResponse(updatedIncome);
     }
-    
+
+    // DELETE INCOME
     @Override
-    public void deleteIncome(Long incomeId, User user) {
+    public void deleteIncome(Long incomeId, String username) {
+
+        User user = getUser(username);
 
         Income income = incomeRepository.findById(incomeId)
-                .orElseThrow(() -> new RuntimeException("Income not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Income not found"));
 
-        // ownership check
-        if (!income.getUser().getUserId()
-                .equals(user.getUserId())) {
-
-            throw new RuntimeException("Unauthorized income deletion");
-        }
+        checkOwnership(income, user);
 
         incomeRepository.delete(income);
+    }
+
+    // FIND USER
+    private User getUser(String username) {
+
+        User user = userRepository.findByUsername(username);
+
+        if (user == null) {
+            throw new ResourceNotFoundException("User not found");
+        }
+
+        return user;
+    }
+
+    // CHECK OWNERSHIP
+    private void checkOwnership(Income income, User user) {
+
+        if (!income.getUser().getUserId().equals(user.getUserId())) {
+            throw new InvalidRequestException(
+                    "You are not authorized to access this income record");
+        }
     }
 }

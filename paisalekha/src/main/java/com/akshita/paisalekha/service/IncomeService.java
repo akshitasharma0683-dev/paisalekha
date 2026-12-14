@@ -2,18 +2,18 @@ package com.akshita.paisalekha.service;
 
 import java.util.List;
 
-import com.akshita.paisalekha.Entity.Income;
-import com.akshita.paisalekha.Entity.User;
+import com.akshita.paisalekha.dto.income.IncomeRequestDTO;
+import com.akshita.paisalekha.dto.income.IncomeResponseDTO;
 
 public interface IncomeService {
 
-    Income createIncome(Income income, User user);
+    IncomeResponseDTO createIncome(
+            IncomeRequestDTO request, String username);
 
-    List<Income> getUserIncome(User user);
-    
-    Income updateIncome(Long incomeId,
-            Income updatedIncome,
-            User user);
+    List<IncomeResponseDTO> getUserIncome(String username);
 
-void deleteIncome(Long incomeId, User user);
+    IncomeResponseDTO updateIncome(
+            Long incomeId, IncomeRequestDTO request, String username);
+
+    void deleteIncome(Long incomeId, String username);
 }

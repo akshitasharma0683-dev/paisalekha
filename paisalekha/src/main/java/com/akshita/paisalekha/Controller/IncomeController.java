@@ -1,94 +1,78 @@
+
 package com.akshita.paisalekha.Controller;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import com.akshita.paisalekha.Entity.Income;
-import com.akshita.paisalekha.Entity.User;
+import com.akshita.paisalekha.dto.income.IncomeRequestDTO;
+import com.akshita.paisalekha.dto.income.IncomeResponseDTO;
 import com.akshita.paisalekha.service.IncomeService;
-import com.akshita.paisalekha.service.UserService;
+
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/income")
 public class IncomeController {
 
-    @Autowired
-    private IncomeService incomeService;
+        private final IncomeService incomeService;
 
-    @Autowired
-    private UserService userService;
+        public IncomeController(IncomeService incomeService) {
+                this.incomeService = incomeService;
+        }
 
-    // CREATE INCOME
-    @PostMapping
-    public ResponseEntity<Income> createIncome(
-            @RequestBody Income income) {
-    	
-    	String username = SecurityContextHolder
-    	        .getContext()
-    	        .getAuthentication()
-    	        .getName();
+        // CREATE INCOME
+        @PostMapping
+        public ResponseEntity<IncomeResponseDTO> createIncome(
+                        @Valid @RequestBody IncomeRequestDTO request,
+                        Authentication authentication) {
 
-        User user = userService.findByUsername(username);
+                String username = authentication.getName();
 
-        Income savedIncome = incomeService.createIncome(income, user);
+                IncomeResponseDTO response = incomeService.createIncome(request, username);
 
-        return ResponseEntity.ok(savedIncome);
-    }
+                return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        }
 
-    // GET USER INCOME
-    @GetMapping
-    public ResponseEntity<List<Income>> getIncome(
-            ) {
-    	String username = SecurityContextHolder
-    	        .getContext()
-    	        .getAuthentication()
-    	        .getName();
-        User user = userService.findByUsername(username);
+        // GET USER INCOME
+        @GetMapping
+        public ResponseEntity<List<IncomeResponseDTO>> getIncome(
+                        Authentication authentication) {
 
-        return ResponseEntity.ok(
-                incomeService.getUserIncome(user)
-        );
-    }
+                String username = authentication.getName();
 
-    // UPDATE INCOME
-    @PutMapping("/{incomeId}")
-    public ResponseEntity<Income> updateIncome(
-            @PathVariable Long incomeId,
-            @RequestBody Income updatedIncome
-            ) {
-    	String username = SecurityContextHolder
-    	        .getContext()
-    	        .getAuthentication()
-    	        .getName();
-    	
-        User user = userService.findByUsername(username);
+                List<IncomeResponseDTO> incomes = incomeService.getUserIncome(username);
 
-        Income income = incomeService.updateIncome(
-                incomeId,
-                updatedIncome,
-                user
-        );
+                return ResponseEntity.ok(incomes);
+        }
 
-        return ResponseEntity.ok(income);
-    }
+        // UPDATE INCOME
+        @PutMapping("/{incomeId}")
+        public ResponseEntity<IncomeResponseDTO> updateIncome(
+                        @PathVariable Long incomeId,
+                        @Valid @RequestBody IncomeRequestDTO request,
+                        Authentication authentication) {
 
-    // DELETE INCOME
-    @DeleteMapping("/{incomeId}")
-    public ResponseEntity<Void> deleteIncome(
-            @PathVariable Long incomeId
-            ) {
-    	String username = SecurityContextHolder
-    	        .getContext()
-    	        .getAuthentication()
-    	        .getName();
-        User user = userService.findByUsername(username);
+                String username = authentication.getName();
 
-        incomeService.deleteIncome(incomeId, user);
+                IncomeResponseDTO response = incomeService.updateIncome(incomeId, request, username);
 
-        return ResponseEntity.noContent().build();
-    }
+                return ResponseEntity.ok(response);
+        }
+
+        // DELETE INCOME
+        @DeleteMapping("/{incomeId}")
+        public ResponseEntity<Void> deleteIncome(
+                        @PathVariable Long incomeId,
+                        Authentication authentication) {
+
+                String username = authentication.getName();
+
+                incomeService.deleteIncome(incomeId, username);
+
+                return ResponseEntity.noContent().build();
+        }
 }
