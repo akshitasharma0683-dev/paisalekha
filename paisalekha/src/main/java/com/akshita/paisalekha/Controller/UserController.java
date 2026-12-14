@@ -3,14 +3,18 @@ package com.akshita.paisalekha.Controller;
 import com.akshita.paisalekha.dto.user.LoginUserRequestDTO;
 import com.akshita.paisalekha.dto.user.LoginUserResponseDTO;
 import com.akshita.paisalekha.dto.user.RegisterRequest;
+import com.akshita.paisalekha.dto.user.UpdateUserRequestDTO;
 import com.akshita.paisalekha.dto.user.UserResponse;
 import com.akshita.paisalekha.service.UserService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -57,6 +61,20 @@ public class UserController {
 			@Valid @RequestBody LoginUserRequestDTO request) {
 
 		LoginUserResponseDTO response = userService.loginUser(request);
+
+		return ResponseEntity.ok(response);
+	}
+
+	@PutMapping
+	@Operation(summary = "Update user account")
+	@SecurityRequirement(name = "bearerAuth")
+	public ResponseEntity<UserResponse> updateUser(
+			@Valid @RequestBody UpdateUserRequestDTO request,
+			Authentication authentication) {
+
+		UserResponse response = userService.updateUser(
+				authentication.getName(),
+				request);
 
 		return ResponseEntity.ok(response);
 	}

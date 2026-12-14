@@ -5,12 +5,15 @@ import com.akshita.paisalekha.Repository.UserRepository;
 import com.akshita.paisalekha.dto.user.LoginUserRequestDTO;
 import com.akshita.paisalekha.dto.user.LoginUserResponseDTO;
 import com.akshita.paisalekha.dto.user.RegisterRequest;
+import com.akshita.paisalekha.dto.user.UpdateUserRequestDTO;
 import com.akshita.paisalekha.dto.user.UserResponse;
 import com.akshita.paisalekha.service.CategoryService;
 import com.akshita.paisalekha.service.UserService;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import com.akshita.paisalekha.exception.DuplicateResouceException;
 import com.akshita.paisalekha.exception.ResourceNotFoundException;
 import com.akshita.paisalekha.mapper.UserMapper;
 import com.akshita.paisalekha.config.JwtUtil;
@@ -51,18 +54,19 @@ public class UserServiceImpl implements UserService {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with ID: " + userId));
     }
-    
-    @Override
-    public void deleteUser(String username) {
-
-        User user = userRepository.findByUsername(username);
-
-        if (user == null) {
-            throw new ResourceNotFoundException("User not found");
-        }
-
-        userRepository.delete(user);
-    }
+    /*
+     * @Override
+     * public void deleteUser(String username) {
+     * 
+     * User user = userRepository.findByUsername(username);
+     * 
+     * if (user == null) {
+     * throw new ResourceNotFoundException("User not found");
+     * }
+     * 
+     * userRepository.delete(user);
+     * }
+     */
     
     public UserResponse registerUser(RegisterRequest request) {
 
@@ -107,5 +111,89 @@ public LoginUserResponseDTO loginUser(LoginUserRequestDTO request) {
         return userRepository.findByUsername(username);
     }
 
+    private void validateUpdateRequest(UpdateUserRequestDTO request) {
+
+    boolean currentProvided = request.getCurrentPassword() != null
+            && !request.getCurrentPassword().isBlank();
+
+    boolean confirmProvided = request.getConfirmCurrentPassword() != null
+            && !request.getConfirmCurrentPassword().isBlank();
+
+    boolean newProvided = request.getNewPassword() != null
+            && !request.getNewPassword().isBlank();
+
+    boolean anyPasswordProvided = currentProvided || confirmProvided || newProvided;
+
+    boolean allPasswordsProvided = currentProvided && confirmProvided && newProvided;
+
+    if (anyPasswordProvided && !allPasswordsProvided) {
+        throw new IllegalArgumentException(
+                "All three password fields are required to change password");
+    }
+
+    if (!anyPasswordProvided && (request.getEmail() == null || request.getEmail().isBlank())) {
+        throw new IllegalArgumentException("Provide an email or password update");
+    }
+}
+
+@Override
+public UserResponse updateUser(
+        String username,
+        UpdateUserRequestDTO request) {
+
+    validateUpdateRequest(request);
+
+    User user = userRepository.findByUsername(username);
+
+    if (user == null) {
+        throw new ResourceNotFoundException("User not found");
+    }
+
+    // Email update
+    if (request.getEmail() != null && !request.getEmail().isBlank()) {
+
+        // We will add duplicate email checking here.
+
+        user.setEmail(request.getEmail());
+        if (request.getEmail() != null && !request.getEmail().isBlank()) {
+
+            String newEmail = request.getEmail().trim();
+
+            if (!newEmail.equalsIgnoreCase(user.getEmail())
+                    && userRepository.existsByEmail(newEmail)) {
+
+                throw new DuplicateResouceException(
+                        "Email is already registered");
+            }
+
+            user.setEmail(newEmail);
+        }
+    }
+
+    // Password update
+    if (request.getCurrentPassword() != null
+            && !request.getCurrentPassword().isBlank()) {
+
+        if (!request.getCurrentPassword()
+                .equals(request.getConfirmCurrentPassword())) {
+            throw new IllegalArgumentException(
+                    "Current passwords do not match");
+        }
+
+        if (!passwordEncoder.matches(
+                request.getCurrentPassword(),
+                user.getPassword())) {
+            throw new IllegalArgumentException(
+                    "Current password is incorrect");
+        }
+
+        user.setPassword(
+                passwordEncoder.encode(request.getNewPassword()));
+    }
+
+    User updatedUser = userRepository.save(user);
+
+    return mapper.toResponse(updatedUser);
+}
    
 }
