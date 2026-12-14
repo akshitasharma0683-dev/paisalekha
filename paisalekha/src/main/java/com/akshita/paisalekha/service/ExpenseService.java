@@ -1,22 +1,24 @@
+
 package com.akshita.paisalekha.service;
+
 import java.util.List;
 
-import com.akshita.paisalekha.Entity.*;
+import com.akshita.paisalekha.dto.expense.ExpenseRequestDTO;
+import com.akshita.paisalekha.dto.expense.ExpenseResponseDTO;
 
 public interface ExpenseService {
 
-    Expense createExpense(Expense expense, User user, Category category);
+    ExpenseResponseDTO createExpense(
+            ExpenseRequestDTO request, String username);
 
-    List<Expense> getUserExpenses(User user);
+    List<ExpenseResponseDTO> getUserExpenses(String username);
 
-    Expense updateExpense(Long expenseId,
-                          Expense updatedExpense,
-                          User user,
-                          Category category);
+    ExpenseResponseDTO updateExpense(
+            Long expenseId, ExpenseRequestDTO request, String username);
 
-    void deleteExpense(Long expenseId, User user);
+    void deleteExpense(Long expenseId, String username);
 
-    Double getWeeklyExpense(User user);
+    Double getWeeklyExpense(String username);
 
-    Double getMonthlyExpense(User user);
+    Double getMonthlyExpense(String username);
 }

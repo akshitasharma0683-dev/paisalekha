@@ -1,150 +1,99 @@
+
 package com.akshita.paisalekha.Controller;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import com.akshita.paisalekha.Entity.Category;
-import com.akshita.paisalekha.Entity.Expense;
-import com.akshita.paisalekha.Entity.User;
-import com.akshita.paisalekha.Repository.CategoryRepository;
+import com.akshita.paisalekha.dto.expense.ExpenseRequestDTO;
+import com.akshita.paisalekha.dto.expense.ExpenseResponseDTO;
 import com.akshita.paisalekha.service.ExpenseService;
-import com.akshita.paisalekha.service.UserService;
+
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/expenses")
 public class ExpenseController {
 
-    @Autowired
-    private ExpenseService expenseService;
+        private final ExpenseService expenseService;
 
-    @Autowired
-    private UserService userService;
+        public ExpenseController(ExpenseService expenseService) {
+                this.expenseService = expenseService;
+        }
 
-    @Autowired
-    private CategoryRepository categoryRepository;
+        // CREATE EXPENSE
+        @PostMapping
+        public ResponseEntity<ExpenseResponseDTO> createExpense(
+                        @Valid @RequestBody ExpenseRequestDTO request,
+                        Authentication authentication) {
 
-    // CREATE EXPENSE
-    @PostMapping
-    public ResponseEntity<Expense> createExpense(
-            @RequestBody Expense expense,
-            @RequestParam Long categoryId) {
+                String username = authentication.getName();
 
-    	String username = SecurityContextHolder
-    	        .getContext()
-    	        .getAuthentication()
-    	        .getName();
-    	
-        User user = userService.findByUsername(username);
+                ExpenseResponseDTO response = expenseService.createExpense(request, username);
 
-        Category category = categoryRepository.findById(categoryId)
-                .orElseThrow(() -> new RuntimeException("Category not found"));
-        
-        if (!Boolean.TRUE.equals(category.getIsDefault()) &&
-        	    !category.getUser().getUserId().equals(user.getUserId())) {
+                return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        }
 
-        	    throw new RuntimeException("Category does not belong to logged-in user");
-        	}
-        Expense saved = expenseService.createExpense(expense, user, category);
+        // GET ALL USER EXPENSES
+        @GetMapping
+        public ResponseEntity<List<ExpenseResponseDTO>> getUserExpenses(
+                        Authentication authentication) {
 
-        return ResponseEntity.ok(saved);
-    }
+                String username = authentication.getName();
 
-    // GET USER EXPENSES
-    @GetMapping
-    public ResponseEntity<List<Expense>> getExpenses() {
+                return ResponseEntity.ok(
+                                expenseService.getUserExpenses(username));
+        }
 
-        String username =
-                SecurityContextHolder
-                        .getContext()
-                        .getAuthentication()
-                        .getName();
+        // UPDATE EXPENSE
+        @PutMapping("/{expenseId}")
+        public ResponseEntity<ExpenseResponseDTO> updateExpense(
+                        @PathVariable Long expenseId,
+                        @Valid @RequestBody ExpenseRequestDTO request,
+                        Authentication authentication) {
 
-        User user = userService.findByUsername(username);
+                String username = authentication.getName();
 
-        return ResponseEntity.ok(
-                expenseService.getUserExpenses(user)
-        );
-    }
+                ExpenseResponseDTO response = expenseService.updateExpense(expenseId, request, username);
 
-    // UPDATE EXPENSE
-    @PutMapping("/{expenseId}")
-    public ResponseEntity<Expense> updateExpense(
-            @PathVariable Long expenseId,
-            @RequestBody Expense updatedExpense,
-            @RequestParam Long categoryId) {
-    	String username = SecurityContextHolder
-    	        .getContext()
-    	        .getAuthentication()
-    	        .getName();
-        User user = userService.findByUsername(username);
+                return ResponseEntity.ok(response);
+        }
 
-        Category category = categoryRepository.findById(categoryId)
-                .orElseThrow(() -> new RuntimeException("Category not found"));
+        // DELETE EXPENSE
+        @DeleteMapping("/{expenseId}")
+        public ResponseEntity<Void> deleteExpense(
+                        @PathVariable Long expenseId,
+                        Authentication authentication) {
 
-     
-        if (!Boolean.TRUE.equals(category.getIsDefault()) &&
-        	    !category.getUser().getUserId().equals(user.getUserId())) {
+                String username = authentication.getName();
 
-        	    throw new RuntimeException("Category does not belong to logged-in user");
-        	}
+                expenseService.deleteExpense(expenseId, username);
 
-        
-        Expense expense = expenseService.updateExpense(
-                expenseId,
-                updatedExpense,
-                user,
-                category
-        );
+                return ResponseEntity.noContent().build();
+        }
 
-        return ResponseEntity.ok(expense);
-    }
+        // WEEKLY EXPENSE
+        @GetMapping("/weekly")
+        public ResponseEntity<Double> getWeeklyExpense(
+                        Authentication authentication) {
 
-    // DELETE EXPENSE
-    @DeleteMapping("/{expenseId}")
-    public ResponseEntity<Void> deleteExpense(
-            @PathVariable Long expenseId) {
-    	String username = SecurityContextHolder
-    	        .getContext()
-    	        .getAuthentication()
-    	        .getName();
-        User user = userService.findByUsername(username);
+                String username = authentication.getName();
 
-        expenseService.deleteExpense(expenseId, user);
+                return ResponseEntity.ok(
+                                expenseService.getWeeklyExpense(username));
+        }
 
-        return ResponseEntity.noContent().build();
-    }
+        // MONTHLY EXPENSE
+        @GetMapping("/monthly")
+        public ResponseEntity<Double> getMonthlyExpense(
+                        Authentication authentication) {
 
-    // WEEKLY EXPENSE
-    @GetMapping("/weekly")
-    public ResponseEntity<Double> getWeeklyExpense(
-            ) {
-    	String username = SecurityContextHolder
-    	        .getContext()
-    	        .getAuthentication()
-    	        .getName();
-        User user = userService.findByUsername(username);
+                String username = authentication.getName();
 
-        return ResponseEntity.ok(
-                expenseService.getWeeklyExpense(user)
-        );
-    }
-
-    // MONTHLY EXPENSE
-    @GetMapping("/monthly")
-    public ResponseEntity<Double> getMonthlyExpense(
-            ) {
-    	String username = SecurityContextHolder
-    	        .getContext()
-    	        .getAuthentication()
-    	        .getName();
-        User user = userService.findByUsername(username);
-
-        return ResponseEntity.ok(
-                expenseService.getMonthlyExpense(user)
-        );
-    }
+                return ResponseEntity.ok(
+                                expenseService.getMonthlyExpense(username));
+        }
 }
