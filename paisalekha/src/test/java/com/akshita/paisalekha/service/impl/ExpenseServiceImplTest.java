@@ -1,4 +1,4 @@
-package com.akshita.paisalekha;
+package com.akshita.paisalekha.service.impl;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -25,7 +25,6 @@ import com.akshita.paisalekha.dto.expense.ExpenseResponseDTO;
 import com.akshita.paisalekha.exception.InvalidRequestException;
 import com.akshita.paisalekha.exception.ResourceNotFoundException;
 import com.akshita.paisalekha.mapper.ExpenseMapper;
-import com.akshita.paisalekha.service.impl.ExpenseServiceImpl;
 
 @ExtendWith(MockitoExtension.class)
 public class ExpenseServiceImplTest {
